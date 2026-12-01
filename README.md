@@ -1,49 +1,58 @@
 # aporia
 
-*statistical uncertainty · prediction intervals*
+*uncertainty quantification · conformal regression · coverage diagnostics*
 
-A point estimate does not describe prediction uncertainty. This classroom simulation uses independent training, calibration and test splits to illustrate split conformal regression and the coverage-width trade-off.
+## Abstract
 
-| Nominal coverage | Observed coverage | Width |
-|---|---:|---:|
-| 80% | 89.00% | 2.9816 |
-| 90% | 94.33% | 3.6307 |
-| 95% | 96.33% | 4.0930 |
+A nominally correct overall coverage rate can hide opposite errors in subgroups. Aporia uses simulation and real wine-quality data to separate overall coverage from a descriptive decomposition of subgroup errors.
 
-![Pilot results](results/summary.svg)
+## Research positioning and contribution
 
-These are finite-sample observations from one synthetic draw, not evidence of exact conditional coverage. The theoretical marginal guarantee relies on exchangeability. See [Angelopoulos & Bates](https://arxiv.org/abs/2107.07511).
+Angelopoulos & Bates introduce conformal prediction and Gibbs, Cherian & Candès (2025) develop conditional guarantees. Braun et al. (2026) explicitly study conditional-coverage diagnostics. Thus the marginal-versus-conditional distinction is established, not a novel discovery. The contribution here is a reproducible paired audit that distinguishes absolute pooled error from weighted absolute subgroup error, reporting the amount hidden by cancellation on a synthetic example and a real dataset.
 
-Run: `pip install -r requirements.txt`, then `python run.py`.
+## Methodology
 
-## Extended study · marginal versus subgroup coverage
+Fit and calibrate on separate partitions before evaluating. Synthetic: 100 replicates with varying noise scale across a covariate. Empirical: 30 holdouts on 1,359 unique red-wine feature rows, with subgroup cutoff defined from training only. For each split and nominal target, define e_g = coverage_g - nominal and w_g = n_g/n. The cancellation score is sum(w_g abs(e_g)) minus abs(sum(w_g e_g)). Nonnegativity follows from the triangle inequality; the code checks pooled coverage and weights numerically. This is descriptive, not a newly established conformal guarantee.
 
-The pilot assumes constant error variance. The extended study simulates a fictional continuous score with error standard deviation increasing with a covariate. Across 100 seeds, the model is trained on 600 observations, calibrated on 400, and evaluated on 500. Subgroups are defined before analysis at the covariate midpoint.
+## Results
 
-| Nominal | Overall | Low covariate | High covariate |
-|---:|---:|---:|---:|
-| 80% | 80.66% | 93.35% | 68.10% |
-| 90% | 90.47% | 98.34% | 82.70% |
-| 95% | 95.41% | 99.59% | 91.28% |
+| Dataset | Nominal | Overall coverage | Weighted absolute group gap | Mean cancellation gap |
+|---|---:|---:|---:|---:|
+| Synthetic | 90% | 90.47% | 7.82 pp | 6.04 pp |
+| Wine | 90% | 89.23% | 3.01 pp | 0.98 pp |
 
-![Extended study](study_results/study.svg)
+At 90% nominal coverage, empirical low/high alcohol groups cover 91.74% and 86.85%, respectively. Mean absolute pooled gaps (1.78 pp synthetic, 2.03 pp wine) are averages of per-split absolute errors, not absolute errors of the mean coverage.
 
-Marginal coverage can be close to nominal while subgroup coverage differs. This is an illustration of the distinction between marginal and conditional guarantees, not an alternative conformal method. See [Gibbs, Cherian & Candès, Conformal Prediction with Conditional Guarantees](https://arxiv.org/abs/2305.12616) for a treatment of the latter problem.
+![Paired audit](audit_results/audit.svg)
 
-Run `python study.py`. The summary includes across-replicate standard deviations, not confidence intervals. All results concern synthetic data and are not suitable for real decisions about students.
+## Reproduce
 
+```sh
+python -m pip install -r requirements.txt
+python run.py
+python study.py
+python empirical.py
+python audit.py
+python tests/test_reproducibility.py
+python tests/test_empirical.py
+python tests/test_audit.py
+```
 
-## Reproducibility and verification
+External data may be provided as a verified local CSV using the empirical script argument and DATA_FILE environment variable for tests. See [full experiment documentation](docs/EXPERIMENTS.md) for dataset provenance, all prior result tables, and source limitations. 
 
-Run `python study.py` for the extended study and `python tests/test_reproducibility.py` for the regression checks. The tests regenerate both experiments in an isolated temporary directory and compare every committed numerical CSV against the new output (relative tolerance 1e-7, absolute tolerance 1e-9); they also check the expected replicate count and generated figures. Both checks passed locally with Python 3.12.14 and the pinned dependencies. CI repeats these checks in GitHub Actions.
+The paired-audit test passed locally. Prior Python empirical and reproduction checks also passed locally; GitHub workflow results are a separate verification step.
 
-The experiments are educational simulations; no claims of novel algorithms, publication, or real-world validity are made. Code and analysis were prepared with AI assistance and should be independently reviewed before academic use.
+## Limitations and responsible interpretation
 
+Subgroup coverage depends on the chosen partition. Small groups can have large sampling fluctuations. Repeated holdouts overlap, and exchangeability is not established for production data. The nonnegative cancellation gap also reflects sampling variability; do not interpret it as a test or an exact conditional guarantee.
 
-## Empirical study · real data
+## Related literature and datasets
 
-[Wine Quality, UCI](https://doi.org/10.24432/C56S3T), red subset, 1,359 unique feature rows. Across 30 separate-within-split train/calibration/test partitions, nominal 90% intervals cover 89.23% overall, 91.74% below the training median alcohol and 86.85% at or above it. This is descriptive empirical coverage, not a conditional guarantee. Repeated splits overlap; exchangeability is not established for production data.
+- [Angelopoulos & Bates, A Gentle Introduction to Conformal Prediction](https://arxiv.org/abs/2107.07511)
+- [Gibbs, Cherian & Candès (2025), Conditional guarantees](https://doi.org/10.1093/jrsssb/qkaf008)
+- [Braun et al. (2026), Conditional Coverage Diagnostics](https://proceedings.mlr.press/v306/braun26c.html)
+- [Cortez et al. (2009), UCI Wine Quality](https://doi.org/10.24432/C56S3T)
 
-![Empirical study](empirical_results/empirical.svg)
+## Research status
 
-Reproduce with `python empirical.py` and `python tests/test_empirical.py`. The script retrieves the documented public mirror and verifies its normalized SHA-256 fingerprint; alternatively, pass the matching CSV path as the first argument and set DATA_FILE to that path when running the tests. Raw records are not included in this repository. Both empirical tests passed locally; for external datasets the verified local file was supplied. This is a literature-informed empirical project, not a claim of a previously unpublished method.
+This is an undergraduate exploratory research portfolio, not a peer-reviewed paper. Code and analysis were prepared with AI assistance and should be independently reviewed. The contributions are specific empirical comparisons and audit artifacts, not claims that a method or finding is globally unprecedented.
