@@ -31,3 +31,10 @@ The pilot assumes constant error variance. The extended study simulates a fictio
 Marginal coverage can be close to nominal while subgroup coverage differs. This is an illustration of the distinction between marginal and conditional guarantees, not an alternative conformal method. See [Gibbs, Cherian & Candès, Conformal Prediction with Conditional Guarantees](https://arxiv.org/abs/2305.12616) for a treatment of the latter problem.
 
 Run `python study.py`. The summary includes across-replicate standard deviations, not confidence intervals. All results concern synthetic data and are not suitable for real decisions about students.
+
+
+## Reproducibility and verification
+
+Run `python study.py` for the extended study and `python tests/test_reproducibility.py` for the regression checks. The tests regenerate both experiments in an isolated temporary directory and compare every committed numerical CSV against the new output (relative tolerance 1e-7, absolute tolerance 1e-9); they also check the expected replicate count and generated figures. Both checks passed locally with Python 3.12.14 and the pinned dependencies. CI repeats these checks in GitHub Actions.
+
+The experiments are educational simulations; no claims of novel algorithms, publication, or real-world validity are made. Code and analysis were prepared with AI assistance and should be independently reviewed before academic use.
